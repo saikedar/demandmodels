@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Models of Demand — Visual Knowledge Base</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:       #0b1120;
+    --surface:  #131d30;
+    --surface2: #1a2640;
+    --border:   #1e3a5c;
+    --text:     #d6e8ff;
+    --muted:    #6a8fb0;
+    --gold:     #f5c842;
+    --mint:     #2dd4bf;
+    --coral:    #f87171;
+    --blue:     #60a5fa;
+    --purple:   #a78bfa;
+    --green:    #4ade80;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, #0d1a2e 0%, #1a0d2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 40px 22px;
+    display: flex; align-items: flex-end; gap: 20px;
+  }
+  header .label {
+    font-size: 11px; font-weight: 700; letter-spacing: 3px;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 6px;
+  }
+  header h1 { font-size: 28px; font-weight: 700; color: #fff; line-height: 1; }
+  header .chapter {
+    font-size: 13px; color: var(--muted); margin-top: 6px; margin-left: 2px;
+  }
+  .badge-row { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+  .badge {
+    padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  .badge-gold   { background: rgba(245,200,66,.15);  color: var(--gold);   border: 1px solid rgba(245,200,66,.3); }
+  .badge-mint   { background: rgba(45,212,191,.12);  color: var(--mint);   border: 1px solid rgba(45,212,191,.3); }
+  .badge-coral  { background: rgba(248,113,113,.12); color: var(--coral);  border: 1px solid rgba(248,113,113,.3); }
+
+  /* ── Tab bar ── */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; overflow-x: auto; padding: 0 24px;
+    scrollbar-width: none;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 14px 18px; font-size: 13px; font-weight: 500; color: var(--muted);
+    cursor: pointer; border-bottom: 2px solid transparent;
+    white-space: nowrap; transition: color .2s, border-color .2s;
+    user-select: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: #fff; border-bottom-color: var(--blue); }
+
+  /* ── Main ── */
+  main { padding: 32px 40px; max-width: 1400px; margin: 0 auto; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .panel-header { margin-bottom: 24px; }
+  .panel-header h2 { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+  .panel-header p  { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  /* ── Diagram card ── */
+  .diagram-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    margin-bottom: 28px;
+    overflow: auto;
+  }
+  .diagram-card h3 {
+    font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 20px;
+  }
+  .diagram-card .mermaid { min-height: 80px; }
+
+  /* ── Two-column grid ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* ── Chart panel ── */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 28px;
+  }
+  .chart-card h3 {
+    font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 4px;
+  }
+  .chart-card p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .chart-wrap { position: relative; height: 320px; }
+
+  /* ── Controls ── */
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: center;
+    margin-bottom: 20px; padding: 16px 20px;
+    background: var(--surface2); border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-group label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+  .ctrl-group input[type=range] { width: 140px; accent-color: var(--blue); }
+  .ctrl-group .val { font-size: 13px; color: var(--blue); font-weight: 700; }
+  .model-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .model-btn {
+    padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    border: 1px solid; cursor: pointer; transition: all .2s; letter-spacing: .5px;
+  }
+  .model-btn.active { opacity: 1; }
+  .model-btn:not(.active) { opacity: 0.4; }
+  .btn-lin  { border-color: var(--blue);   color: var(--blue);   background: rgba(96,165,250,.1); }
+  .btn-ce   { border-color: #cddc39;       color: #cddc39;       background: rgba(205,220,57,.1); }
+  .btn-lgt  { border-color: var(--green);  color: var(--green);  background: rgba(74,222,128,.1); }
+  .btn-prb  { border-color: var(--purple); color: var(--purple); background: rgba(167,139,250,.1); }
+
+  /* ── Info table ── */
+  .info-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 16px; }
+  .info-table th {
+    text-align: left; padding: 8px 14px; font-size: 11px;
+    font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted); border-bottom: 1px solid var(--border);
+  }
+  .info-table td { padding: 10px 14px; border-bottom: 1px solid rgba(30,58,92,.4); color: var(--text); }
+  .info-table tr:hover td { background: rgba(255,255,255,.02); }
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px;
+    font-weight: 700; letter-spacing: .5px;
+  }
+  .tag-blue   { background: rgba(96,165,250,.15);  color: var(--blue); }
+  .tag-yellow { background: rgba(205,220,57,.15);  color: #cddc39; }
+  .tag-green  { background: rgba(74,222,128,.15);  color: var(--green); }
+  .tag-purple { background: rgba(167,139,250,.15); color: var(--purple); }
+  .tag-orange { background: rgba(251,146,60,.15);  color: #fb923c; }
+
+  /* ── Metrics bar ── */
+  .metrics-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .metric-pill {
+    flex: 1; min-width: 160px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 18px;
+  }
+  .metric-pill .m-label { font-size: 11px; color: var(--muted); font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .metric-pill .m-val   { font-size: 22px; font-weight: 800; }
+  .metric-pill .m-desc  { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .col-blue   { color: var(--blue); }
+  .col-mint   { color: var(--mint); }
+  .col-gold   { color: var(--gold); }
+  .col-coral  { color: var(--coral); }
+  .col-purple { color: var(--purple); }
+
+  /* elasticity color coding */
+  #elVal.inelastic { color: var(--blue); }
+  #elVal.unit      { color: var(--mint); }
+  #elVal.elastic   { color: var(--coral); }
+  #recommendation { padding: 12px 16px; border-radius: 8px; font-size: 13px;
+    font-weight: 600; margin-top: 4px; }
+  .rec-raise  { background: rgba(96,165,250,.1);  border: 1px solid rgba(96,165,250,.3);  color: var(--blue); }
+  .rec-hold   { background: rgba(45,212,191,.1);  border: 1px solid rgba(45,212,191,.3);  color: var(--mint); }
+  .rec-lower  { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.3); color: var(--coral); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="label">Pricing &amp; Revenue Optimization · Chapter 3</div>
+    <h1>Models of Demand</h1>
+    <div class="chapter">Visual Knowledge Base</div>
+  </div>
+  <div class="badge-row">
+    <span class="badge badge-gold">9 Diagrams</span>
+    <span class="badge badge-mint">Interactive</span>
+    <span class="badge badge-coral">4 Models</span>
+  </div>
+</header>
+
+<nav>
+  <div class="tab active"     data-panel="p0">🗺 Master Map</div>
+  <div class="tab"            data-panel="p1">⛓ Derivation</div>
+  <div class="tab"            data-panel="p2">🔀 Model Selection</div>
+  <div class="tab"            data-panel="p3">📐 4 Models</div>
+  <div class="tab"            data-panel="p4">📊 Elasticity</div>
+  <div class="tab"            data-panel="p5">🔗 Metrics Map</div>
+  <div class="tab"            data-panel="p6">📈 Live Demand Curves</div>
+  <div class="tab"            data-panel="p7">⚡ Sensitivity Calculator</div>
+</nav>
+
+<main>
+
+<!-- ══════════════════════════════════════════════════════════ PANEL 0 -->
+<div class="panel active" id="p0">
+  <div class="panel-header">
+    <h2>Master Concept Map</h2>
+    <p>Full interconnected knowledge graph — five layers from WTP Foundation to Revenue Optimisation.</p>
+  </div>
+  <div class="diagram-card">
+    <h3>Diagram 1 · All concepts &amp; relationships</h3>
+    <div class="mermaid">
+graph TD
+    classDef found  fill:#0d2137,stroke:#2196f3,color:#bbdefb
+    classDef prf    fill:#0d1f13,stroke:#4caf50,color:#c8e6c9
+    classDef sens   fill:#1a0d2e,stroke:#9c27b0,color:#e1bee7
+    classDef mod    fill:#1a0f00,stroke:#ff9800,color:#ffe0b2
+    classDef opt    fill:#1a0000,stroke:#f44336,color:#ffcdd2
+    classDef key    fill:#1a1500,stroke:#ffc107,color:#fff8e1
+
+    subgraph F["① FOUNDATION"]
+        WTP["WTP Distribution<br/>f(v) and F(v)"]:::found
+        RP["Reservation Price v<br/>Buy if v ≥ p"]:::found
+        N["Market Size N<br/>d(0) = N"]:::found
+    end
+
+    subgraph PRF["② PRICE-RESPONSE FUNCTION"]
+        DPF["d(p) = N · [1 − F(p)]"]:::prf
+        PROP["Non-negative · Monotone · Bounded"]:::prf
+    end
+
+    subgraph SENS["③ SENSITIVITY METRICS"]
+        SL["Slope d'(p) = −N·f(p)<br/>unit-dependent"]:::sens
+        EL["Elasticity ε(p) = −d'·p / d<br/>unit-free, dimensionless"]:::sens
+        HR["Hazard Rate h(p) = −d' / d<br/>% drop per $1 increase"]:::sens
+        ID["KEY IDENTITY<br/>ε(p) = p · h(p)"]:::key
+    end
+
+    subgraph MOD["④ FUNCTIONAL FORMS"]
+        LIN["Linear<br/>d = D − mp<br/>ε rises with price"]:::mod
+        CE["Constant-Elasticity<br/>d = C·p^−ε<br/>ε constant always"]:::mod
+        LGT["Logit<br/>d = N / (1+e^(a+bp))<br/>S-shaped, bounded"]:::mod
+        PRB["Probit<br/>d = N·[1−Φ(z)]<br/>Normal WTP"]:::mod
+    end
+
+    OPT["⑤ REVENUE OPTIMISATION<br/>R(p) = p · d(p)<br/>Maximised at ε(p*) = 1"]:::opt
+
+    WTP --> RP
+    WTP --> DPF
+    N   --> DPF
+    DPF --> PROP
+    DPF --> SL
+    DPF --> EL
+    DPF --> HR
+    SL  --> EL
+    SL  --> HR
+    HR  <-->|"ε = p·h"| EL
+    HR  --> ID
+    EL  --> ID
+    DPF --> LIN
+    DPF --> CE
+    DPF --> LGT
+    DPF --> PRB
+    LIN --> OPT
+    CE  --> OPT
+    LGT --> OPT
+    PRB --> OPT
+    EL  --> OPT
+    </div>
+  </div>
+
+  <table class="info-table">
+    <thead><tr><th>Layer</th><th>Concepts</th><th>Key Formula</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag tag-blue">① Foundation</span></td><td>WTP distribution, Reservation price, Market size N</td><td>P(V ≥ p) = 1 − F(p)</td></tr>
+      <tr><td><span class="tag tag-green">② PRF</span></td><td>Price-Response Function, three validity properties</td><td>d(p) = N · [1 − F(p)]</td></tr>
+      <tr><td><span class="tag tag-purple">③ Metrics</span></td><td>Slope, Elasticity ε, Hazard Rate h</td><td>ε(p) = p · h(p)</td></tr>
+      <tr><td><span class="tag tag-orange">④ Models</span></td><td>Linear, Constant-Elasticity, Logit, Probit</td><td>Four distinct functional forms</td></tr>
+      <tr><td><span class="tag tag-blue">⑤ Optimisation</span></td><td>Revenue function, unit-elastic maximum</td><td>ε(p*) = 1</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ PANEL 1 -->
+<div class="panel" id="p1">
+  <div class="panel-header">
+    <h2>Mathematical Derivation Chain</h2>
+    <p>Step-by-step path from individual customer behaviour → WTP distribution → demand curve → revenue optimisation.</p>
+  </div>
+  <div class="diagram-card">
+    <h3>Diagram 2 · Derivation flowchart (left → right)</h3>
+    <div class="mermaid">
+flowchart LR
+    classDef step  fill:#1c2d40,stroke:#5aabff,color:#ddeeff
+    classDef math  fill:#1c1c3a,stroke:#a066ff,color:#ddd6fe
+    classDef out   fill:#1c3020,stroke:#50e090,color:#ccfde0
+    classDef final fill:#3a1c1c,stroke:#ff6666,color:#ffd6d6
+
+    A["Individual customer<br/>has WTP = v"]:::step
+    B["Population WTP modelled<br/>as random variable V<br/>with PDF f(v) and CDF F(v)"]:::step
+    C["Survival function<br/>P(V ≥ p) = 1 − F(p)"]:::math
+    D["Price-Response Function<br/>d(p) = N · [1 − F(p)]"]:::math
+    E["Derivative<br/>d'(p) = −N · f(p)"]:::math
+    F1["Slope<br/>d'(p)"]:::out
+    F2["Hazard Rate<br/>h(p) = −d'(p)/d(p)"]:::out
+    F3["Elasticity<br/>ε(p) = p · h(p)"]:::out
+    G["Revenue Function<br/>R(p) = p · d(p)"]:::final
+    H["Optimal Price p*<br/>where ε(p*) = 1"]:::final
+
+    A --> B --> C --> D --> E
+    D  --> F1
+    E  --> F1
+    E  --> F2
+    D  --> F2
+    F2 --> F3
+    D  --> G
+    F3 --> H
+    G  --> H
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ PANEL 2 -->
+<div class="panel" id="p2">
+  <div class="panel-header">
+    <h2>Model Selection Decision Tree</h2>
+    <p>Answer four yes/no questions to arrive at the right functional form for your data.</p>
+  </div>
+  <div class="diagram-card">
+    <h3>Diagram 3 · Decision flowchart</h3>
+    <div class="mermaid">
+flowchart TD
+    classDef q      fill:#1e2d40,stroke:#4a9eff,color:#cce0ff
+    classDef answer fill:#1a2e1a,stroke:#55cc66,color:#ccffcc
+    classDef note   fill:#2e2000,stroke:#ffaa00,color:#ffeaaa
+
+    START(["Choose a Price-Response Model"]):::q
+
+    Q1{"Is the price range<br/>narrow or local?"}:::q
+    Q2{"Is elasticity roughly<br/>constant across prices?"}:::q
+    Q3{"Does demand saturate at<br/>natural upper and lower bounds?"}:::q
+    Q4{"Is WTP data approximately<br/>normally distributed?"}:::q
+
+    LIN["✅ LINEAR<br/>d(p) = D − mp<br/>Simple · Fast to calibrate<br/>Best for small ranges"]:::answer
+    CE["✅ CONSTANT-ELASTICITY<br/>d(p) = C · p^−ε<br/>Classical econ · Wide range<br/>Stable ε over many prices"]:::answer
+    LGT["✅ LOGIT<br/>d(p) = N / (1+e^(a+bp))<br/>S-shaped · Bounded<br/>Closed-form analytics"]:::answer
+    PRB["✅ PROBIT<br/>d(p) = N · [1−Φ(z)]<br/>Normal WTP · Behavioural<br/>Requires numerical Φ"]:::answer
+
+    N1["⚠ Limitation:<br/>Demand → 0 at p = D/m<br/>Elasticity not constant"]:::note
+    N2["⚠ Limitation:<br/>d → ∞ as p → 0<br/>Undefined at p = 0"]:::note
+    N3["⚠ Limitation:<br/>More parameters to estimate"]:::note
+    N4["⚠ Limitation:<br/>No analytical closed form"]:::note
+
+    START --> Q1
+    Q1 -->|Yes| LIN
+    Q1 -->|No| Q2
+    Q2 -->|Yes| CE
+    Q2 -->|No| Q3
+    Q3 -->|No| LIN
+    Q3 -->|Yes| Q4
+    Q4 -->|"No / Unknown"| LGT
+    Q4 -->|Yes| PRB
+    LIN --> N1
+    CE  --> N2
+    LGT --> N3
+    PRB --> N4
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ PANEL 3 -->
+<div class="panel" id="p3">
+  <div class="panel-header">
+    <h2>Four Models Side-by-Side</h2>
+    <p>Formula → elasticity behaviour → trade-offs, one chain per functional form.</p>
+  </div>
+  <div class="grid2">
+    <div class="diagram-card">
+      <h3>Diagram 4 · Model feature chains</h3>
+      <div class="mermaid">
+graph LR
+    classDef head fill:#1a1a2e,stroke:#7c83f5,color:#c7ceff
+    classDef lin  fill:#0d2137,stroke:#2196f3,color:#bbdefb
+    classDef ce   fill:#1b1b0d,stroke:#cddc39,color:#f0f4c3
+    classDef lgt  fill:#0d1f13,stroke:#4caf50,color:#c8e6c9
+    classDef prb  fill:#1a0d2e,stroke:#9c27b0,color:#e1bee7
+
+    PRF["Price-Response<br/>Function d(p)"]:::head
+
+    subgraph L["LINEAR"]
+        LF["d = D − mp"]:::lin
+        LE["ε = mp/(D−mp)<br/>increases with p"]:::lin
+        LL["Best: small range<br/>Limit: unrealistic extremes"]:::lin
+    end
+
+    subgraph C["CONST-ELASTICITY"]
+        CF["d = C · p^−ε"]:::ce
+        CE2["ε = constant<br/>same at all prices"]:::ce
+        CL["Best: wide price data<br/>Limit: d→∞ at p=0"]:::ce
+    end
+
+    subgraph G["LOGIT"]
+        GF["d = N/(1+e^(a+bp))"]:::lgt
+        GE["ε = b·p·e^(a+bp)<br/>/(1+e^(a+bp)) — S-shaped"]:::lgt
+        GL["Best: bounded markets<br/>Limit: complex estimation"]:::lgt
+    end
+
+    subgraph P["PROBIT"]
+        PF["d = N·[1−Φ(z)]<br/>z = (p−μ)/σ"]:::prb
+        PE["ε = (p/σ)·φ(z)<br/>/[1−Φ(z)] — S-shaped"]:::prb
+        PL["Best: normal WTP data<br/>Limit: no closed form"]:::prb
+    end
+
+    PRF --> LF --> LE --> LL
+    PRF --> CF --> CE2 --> CL
+    PRF --> GF --> GE --> GL
+    PRF --> PF --> PE --> PL
+      </div>
+    </div>
+
+    <div class="diagram-card" style="padding: 24px;">
+      <h3>Quick Comparison</h3>
+      <table class="info-table" style="margin-top:8px;">
+        <thead>
+          <tr><th>Model</th><th>Elasticity</th><th>Bounded?</th><th>Best Use</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tag tag-blue">Linear</span></td>
+            <td>Rises with p</td>
+            <td style="color:var(--coral)">At p=D/m</td>
+            <td>Local range</td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-yellow">Const-E</span></td>
+            <td>Constant ε</td>
+            <td style="color:var(--coral)">No (d→∞)</td>
+            <td>Wide range</td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-green">Logit</span></td>
+            <td>S-shaped</td>
+            <td style="color:var(--mint)">Yes [0, N]</td>
+            <td>Bounded mkt</td>
+          </tr>
+          <tr>
+            <td><span class="tag tag-purple">Probit</span></td>
+            <td>S-shaped</td>
+            <td style="color:var(--mint)">Yes [0, N]</td>
+            <td>Normal WTP</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top:24px; padding:16px; background:var(--surface2); border-radius:8px; border:1px solid var(--border); font-size:13px; color:var(--muted); line-height:1.7;">
+        <strong style="color:var(--text)">Key formulas:</strong><br>
+        Linear: <span style="color:var(--blue)">ε = mp / (D−mp)</span><br>
+        Const-E: <span style="color:#cddc39">ε = ε (constant)</span>, h = ε/p<br>
+        Logit: <span style="color:var(--green)">h = be^(a+bp)/(1+e^(a+bp))</span><br>
+        Probit: <span style="color:var(--purple)">h = φ(z) / σ[1−Φ(z)]</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ PANEL 4 -->
+<div class="panel" id="p4">
+  <div class="panel-header">
+    <h2>Elasticity Regions &amp; Revenue Strategy</h2>
+    <p>How ε determines whether to raise, hold, or lower price.</p>
+  </div>
+  <div class="grid2">
+    <div class="diagram-card">
+      <h3>Diagram 5 · Elasticity → revenue action</h3>
+      <div class="mermaid">
+flowchart LR
+    classDef inel  fill:#0d2030,stroke:#2196f3,color:#bbdefb
+    classDef unit  fill:#0d2510,stroke:#4caf50,color:#c8e6c9
+    classDef elas  fill:#2d0d0d,stroke:#f44336,color:#ffcdd2
+    classDef act   fill:#2a2000,stroke:#ffc107,color:#fff8e1
+
+    subgraph I["ε &lt; 1  —  INELASTIC"]
+        I1["% demand loss<br/>less than % price rise"]:::inel
+        I2["Revenue INCREASES<br/>when price rises"]:::inel
+        I3["Action: raise price ↑"]:::act
+    end
+
+    subgraph U["ε = 1  —  UNIT ELASTIC"]
+        U1["% demand loss<br/>equals % price rise"]:::unit
+        U2["MAXIMUM Revenue<br/>p* = optimal price"]:::unit
+        U3["Action: hold price"]:::act
+    end
+
+    subgraph E["ε &gt; 1  —  ELASTIC"]
+        E1["% demand loss<br/>greater than % price rise"]:::elas
+        E2["Revenue DECREASES<br/>when price rises"]:::elas
+        E3["Action: lower price ↓"]:::act
+    end
+
+    PRICE["↑ Price Increase"]
+    PRICE --> I1 --> I2 --> I3
+    PRICE --> U1 --> U2 --> U3
+    PRICE --> E1 --> E2 --> E3
+      </div>
+    </div>
+
+    <div class="diagram-card">
+      <h3>Diagram 7 · Inline — Elasticity action map</h3>
+      <div class="mermaid">
+graph LR
+    classDef inel fill:#0d2030,stroke:#2196f3,color:#bbdefb
+    classDef unit fill:#0d2510,stroke:#4caf50,color:#c8e6c9
+    classDef elas fill:#2d0d0d,stroke:#f44336,color:#ffcdd2
+
+    A["ε &lt; 1<br/>Inelastic"]:::inel   -->|"Price ↑ → Revenue ↑"| B["Raise price"]:::inel
+    C["ε = 1<br/>Unit Elastic"]:::unit -->|"Revenue maximised"| D["Hold at p*"]:::unit
+    E["ε &gt; 1<br/>Elastic"]:::elas   -->|"Price ↑ → Revenue ↓"| F["Lower price"]:::elas
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ PANEL 5 -->
+<div class="panel" id="p5">
+  <div class="panel-header">
+    <h2>Sensitivity Metrics Relationship Map</h2>
+    <p>Mathematical connections: f(p) and F(p) → d(p) → slope → hazard rate → elasticity → revenue maximum.</p>
+  </div>
+  <div class="grid2">
+    <div class="diagram-card">
+      <h3>Diagram 6 · Full derivation from WTP density</h3>
+      <div class="mermaid">
+graph TD
+    classDef base  fill:#0d1a2e,stroke:#5aabff,color:#cce5ff
+    classDef deriv fill:#1a0d2e,stroke:#a066ff,color:#ddd6fe
+    classDef id    fill:#1a1500,stroke:#ffc107,color:#fff8e1
+
+    FV["WTP Density f(p)"]:::base
+    FP["WTP CDF  F(p)"]:::base
+    DP["d(p) = N·[1−F(p)]"]:::base
+    DPD["d'(p) = −N·f(p)"]:::deriv
+    SL["Slope<br/>d'(p) ≤ 0<br/>unit-dependent"]:::deriv
+    HR["Hazard Rate<br/>h(p) = −d'(p)/d(p)<br/>= f(p)/[1−F(p)]"]:::deriv
+    EL["Elasticity<br/>ε(p) = −d'(p)·p/d(p)<br/>dimensionless"]:::deriv
+    ID["ε(p) = p · h(p)"]:::id
+    RM["Revenue Maximum<br/>ε(p*) = 1"]:::id
+
+    FV -->|integrate| FP
+    FP --> DP
+    FV --> DPD
+    DPD --> SL
+    DP  --> HR
+    DPD --> HR
+    FV  --> HR
+    HR  --> EL
+    DP  --> EL
+    DPD --> EL
+    HR  --> ID
+    EL  --> ID
+    EL  --> RM
+      </div>
+    </div>
+
+    <div class="diagram-card">
+      <h3>Diagram 9 · Relationship map (bottom of knowledge base)</h3>
+      <div class="mermaid">
+graph LR
+    classDef base  fill:#0d1a2e,stroke:#5aabff,color:#cce5ff
+    classDef deriv fill:#1a0d2e,stroke:#a066ff,color:#ddd6fe
+    classDef id    fill:#1a1500,stroke:#ffc107,color:#fff8e1
+
+    FV["WTP Density f(p)"]:::base
+    DP["d(p) = N·[1−F(p)]"]:::base
+    DPD["d'(p) = −N·f(p)"]:::deriv
+    SL["Slope d'(p)<br/>absolute, unit-dependent"]:::deriv
+    HR["Hazard Rate h(p)<br/>= −d'(p)/d(p)"]:::deriv
+    EL["Elasticity ε(p)<br/>= −d'(p)·p/d(p)"]:::deriv
+    ID["ε(p) = p · h(p)<br/>KEY IDENTITY"]:::id
+    RM["Max Revenue<br/>at ε(p*) = 1"]:::id
+
+    FV  --> DP
+    FV  --> DPD
+    DPD --> SL
+    DPD --> HR
+    DP  --> HR
+    DPD --> EL
+    DP  --> EL
+    HR  --> ID
+    EL  --> ID
+    EL  --> RM
+    HR  <-->|"ε = p·h"| EL
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ PANEL 6 -->
+<div class="panel" id="p6">
+  <div class="panel-header">
+    <h2>Live Demand Curves</h2>
+    <p>Toggle models and drag sliders to see how each functional form responds to parameter changes.</p>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <label>Market Size N</label>
+      <input type="range" id="slN" min="100" max="2000" value="1000" step="50">
+      <span class="val" id="vN">1000</span>
+    </div>
+    <div class="ctrl-group">
+      <label>Linear: D (intercept)</label>
+      <input type="range" id="slD" min="200" max="2000" value="1000" step="50">
+      <span class="val" id="vD">1000</span>
+    </div>
+    <div class="ctrl-group">
+      <label>Linear: m (slope)</label>
+      <input type="range" id="slM" min="5" max="80" value="20" step="1">
+      <span class="val" id="vM">20</span>
+    </div>
+    <div class="ctrl-group">
+      <label>Const-E: ε</label>
+      <input type="range" id="slEps" min="0.5" max="3.5" value="1.5" step="0.1">
+      <span class="val" id="vEps">1.5</span>
+    </div>
+    <div class="ctrl-group">
+      <label>Logit: b (steepness)</label>
+      <input type="range" id="slB" min="0.1" max="1.5" value="0.5" step="0.05">
+      <span class="val" id="vB">0.5</span>
+    </div>
+    <div class="model-btns">
+      <button class="model-btn btn-lin  active" data-m="lin">Linear</button>
+      <button class="model-btn btn-ce   active" data-m="ce">Const-E</button>
+      <button class="model-btn btn-lgt  active" data-m="lgt">Logit</button>
+      <button class="model-btn btn-prb  active" data-m="prb">Probit</button>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="chart-card">
+      <h3>Demand Curve  d(p)</h3>
+      <p>Quantity demanded vs price</p>
+      <div class="chart-wrap"><canvas id="chartDemand"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Revenue Curve  R(p) = p · d(p)</h3>
+      <p>Total revenue vs price — peak marks the optimal price p*</p>
+      <div class="chart-wrap"><canvas id="chartRevenue"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-card">
+    <h3>Elasticity  ε(p) across prices</h3>
+    <p>Dashed line at ε = 1 (unit elastic) marks the revenue-maximising point</p>
+    <div class="chart-wrap" style="height:220px;"><canvas id="chartElastic"></canvas></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ PANEL 7 -->
+<div class="panel" id="p7">
+  <div class="panel-header">
+    <h2>Sensitivity Calculator</h2>
+    <p>Enter a demand model and price point to compute Slope, Elasticity, and Hazard Rate instantly.</p>
+  </div>
+
+  <div class="controls" style="flex-direction:column; align-items:flex-start;">
+    <div style="display:flex; gap:24px; flex-wrap:wrap; width:100%;">
+      <div class="ctrl-group">
+        <label>Model</label>
+        <select id="calcModel" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);padding:6px 10px;border-radius:6px;font-size:13px;">
+          <option value="lin">Linear  d(p) = D − mp</option>
+          <option value="ce">Constant-Elasticity  d(p) = C·p^−ε</option>
+          <option value="lgt">Logit  d(p) = N/(1+e^(a+bp))</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>Price p</label>
+        <input type="range" id="calcP" min="1" max="100" value="40" step="1">
+        <span class="val" id="vCalcP">$40</span>
+      </div>
+      <div class="ctrl-group" id="paramD_group">
+        <label>D (intercept)</label>
+        <input type="range" id="paramD" min="200" max="2000" value="1000" step="50">
+        <span class="val" id="vParamD">1000</span>
+      </div>
+      <div class="ctrl-group" id="paramM_group">
+        <label>m (slope mag.)</label>
+        <input type="range" id="paramM" min="1" max="50" value="10" step="1">
+        <span class="val" id="vParamM">10</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="metrics-row" style="margin-top:24px;">
+    <div class="metric-pill">
+      <div class="m-label">Demand d(p)</div>
+      <div class="m-val col-blue" id="mDemand">—</div>
+      <div class="m-desc">Expected quantity at price p</div>
+    </div>
+    <div class="metric-pill">
+      <div class="m-label">Slope d'(p)</div>
+      <div class="m-val col-gold" id="mSlope">—</div>
+      <div class="m-desc">Absolute change per $1 price rise</div>
+    </div>
+    <div class="metric-pill">
+      <div class="m-label">Elasticity ε(p)</div>
+      <div class="m-val" id="elVal">—</div>
+      <div class="m-desc" id="elDesc">% demand change per 1% price rise</div>
+    </div>
+    <div class="metric-pill">
+      <div class="m-label">Hazard Rate h(p)</div>
+      <div class="m-val col-purple" id="mHazard">—</div>
+      <div class="m-desc">% demand drop per $1 increase</div>
+    </div>
+    <div class="metric-pill">
+      <div class="m-label">Revenue R(p)</div>
+      <div class="m-val col-mint" id="mRevenue">—</div>
+      <div class="m-desc">p × d(p)</div>
+    </div>
+  </div>
+
+  <div id="recommendation" class="rec-hold" style="margin-top:4px;">
+    Adjust parameters above to see pricing recommendation.
+  </div>
+
+  <div class="chart-card" style="margin-top:24px;">
+    <h3>Demand + Revenue at a glance</h3>
+    <p>Red dashed line marks selected price p</p>
+    <div class="chart-wrap"><canvas id="chartCalc"></canvas></div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ── Mermaid init ───────────────────────────────────────────────────────────
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'dark',
+  themeVariables: {
+    darkMode: true,
+    background: '#131d30',
+    primaryColor: '#1c2d40',
+    primaryBorderColor: '#2196f3',
+    primaryTextColor: '#d6e8ff',
+    lineColor: '#4a9eff',
+    edgeLabelBackground: '#131d30',
+    fontSize: '14px'
+  },
+  flowchart: { htmlLabels: true, curve: 'basis' },
+  graph:     { htmlLabels: true }
+});
+
+// ── Tabs ──────────────────────────────────────────────────────────────────
+const tabs   = document.querySelectorAll('.tab');
+const panels = document.querySelectorAll('.panel');
+let rendered = new Set();
+
+function showPanel(id) {
+  tabs.forEach(t   => t.classList.toggle('active',   t.dataset.panel === id));
+  panels.forEach(p => p.classList.toggle('active',   p.id === id));
+  if (!rendered.has(id)) {
+    rendered.add(id);
+    const el = document.getElementById(id);
+    mermaid.run({ nodes: el.querySelectorAll('.mermaid') });
+  }
+}
+
+tabs.forEach(t => t.addEventListener('click', () => showPanel(t.dataset.panel)));
+
+// Render first panel immediately
+mermaid.run({ nodes: document.querySelectorAll('#p0 .mermaid') });
+rendered.add('p0');
+
+// ── Chart helpers ─────────────────────────────────────────────────────────
+const chartOpts = (yLabel, extra={}) => ({
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: '#8899bb', font: { size: 12 } } } },
+  scales: {
+    x: { grid: { color: 'rgba(30,58,92,.5)' }, ticks: { color: '#6a8fb0', maxTicksLimit: 10 } },
+    y: { grid: { color: 'rgba(30,58,92,.5)' }, ticks: { color: '#6a8fb0' }, title: { display: true, text: yLabel, color: '#6a8fb0' } }
+  },
+  ...extra
+});
+
+function erf(x) {
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const sign = x<0?-1:1; x=Math.abs(x);
+  const t=1/(1+p*x);
+  return sign*(1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x));
+}
+const Phi = z => 0.5*(1+erf(z/Math.SQRT2));
+const phi = z => Math.exp(-0.5*z*z)/Math.sqrt(2*Math.PI);
+
+// ── Demand model functions ─────────────────────────────────────────────────
+function models(p, params) {
+  const {N,D,m,eps,C,b,mu,sigma} = params;
+  const a = -b * (mu||40); // logit midpoint at mu
+  const lin = Math.max(0, D - m*p);
+  const ce  = p > 0 ? Math.min(N, C * Math.pow(p, -eps)) : N;
+  const ea  = Math.exp(a + b*p);
+  const lgt = N / (1 + ea);
+  const z   = (p - (mu||40)) / sigma;
+  const prb = N * (1 - Phi(z));
+  return { lin, ce, lgt, prb };
+}
+
+function elasticity(p, params) {
+  const {N,D,m,eps,C,b,mu,sigma} = params;
+  const a = -b*(mu||40);
+  const ea = Math.exp(a+b*p);
+  const dLin = Math.max(0,D-m*p);
+  return {
+    lin: dLin > 0 ? (m*p)/dLin : 0,
+    ce:  eps,
+    lgt: p>0 ? b*p*ea/(1+ea) : 0,
+    prb: (() => { const z=(p-(mu||40))/sigma; const d=N*(1-Phi(z)); return d>0?(p/sigma)*(phi(z)/(1-Phi(z))):0; })()
+  };
+}
+
+// ── Demand + Revenue charts ────────────────────────────────────────────────
+const prices = Array.from({length:100}, (_,i) => (i+1)*1.2);
+let chartD, chartR, chartE;
+
+function getParams() {
+  return {
+    N: +document.getElementById('slN').value,
+    D: +document.getElementById('slD').value,
+    m: +document.getElementById('slM').value,
+    eps: +document.getElementById('slEps').value,
+    C:   +document.getElementById('slN').value * Math.pow(20, +document.getElementById('slEps').value),
+    b:   +document.getElementById('slB').value,
+    mu:  50, sigma: 15
+  };
+}
+
+const activeM = { lin:true, ce:true, lgt:true, prb:true };
+
+function buildDatasets(prices, fn) {
+  const P = getParams();
+  const colors = { lin:'#60a5fa', ce:'#cddc39', lgt:'#4ade80', prb:'#a78bfa' };
+  const labels = { lin:'Linear', ce:'Const-E', lgt:'Logit', prb:'Probit' };
+  return ['lin','ce','lgt','prb'].filter(k=>activeM[k]).map(k => ({
+    label: labels[k],
+    data: prices.map(p => fn(p, P, k)),
+    borderColor: colors[k],
+    backgroundColor: colors[k]+'18',
+    borderWidth: 2, pointRadius: 0, tension: 0.4
+  }));
+}
+
+function updateCharts() {
+  const P = getParams();
+  const dDs = buildDatasets(prices, (p,P,k) => { const d=models(p,P); return d[k]; });
+  const rDs = buildDatasets(prices, (p,P,k) => { const d=models(p,P); return p*d[k]; });
+  const eDs = buildDatasets(prices, (p,P,k) => { const e=elasticity(p,P); return e[k]; });
+
+  if (chartD) { chartD.data.datasets = dDs; chartD.update('none'); }
+  if (chartR) { chartR.data.datasets = rDs; chartR.update('none'); }
+  if (chartE) { chartE.data.datasets = eDs; chartE.update('none'); }
+}
+
+window.addEventListener('load', () => {
+  const pLabels = prices.map(p => '$'+p.toFixed(0));
+  const cOpts = chartOpts;
+
+  chartD = new Chart(document.getElementById('chartDemand').getContext('2d'), {
+    type:'line',
+    data:{ labels: pLabels, datasets:[] },
+    options: chartOpts('Demand d(p)')
+  });
+  chartR = new Chart(document.getElementById('chartRevenue').getContext('2d'), {
+    type:'line',
+    data:{ labels: pLabels, datasets:[] },
+    options: chartOpts('Revenue R(p)')
+  });
+  chartE = new Chart(document.getElementById('chartElastic').getContext('2d'), {
+    type:'line',
+    data:{
+      labels: pLabels,
+      datasets:[{
+        label:'ε = 1 (unit elastic)',
+        data: prices.map(()=>1),
+        borderColor:'#ffffff44', borderDash:[6,4],
+        borderWidth:1.5, pointRadius:0, fill:false, tension:0
+      }]
+    },
+    options:{
+      ...chartOpts('Elasticity ε(p)'),
+      scales:{
+        ...chartOpts('Elasticity ε(p)').scales,
+        y:{ ...chartOpts('Elasticity ε(p)').scales.y, min:0, max:5 }
+      }
+    }
+  });
+
+  // slider wiring
+  ['slN','slD','slM','slEps','slB'].forEach(id => {
+    const el = document.getElementById(id);
+    const display = { slN:'vN', slD:'vD', slM:'vM', slEps:'vEps', slB:'vB' }[id];
+    el.addEventListener('input', () => {
+      document.getElementById(display).textContent = el.value;
+      updateCharts(); updateCalc();
+    });
+  });
+
+  // model toggle buttons
+  document.querySelectorAll('.model-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.m;
+      activeM[k] = !activeM[k];
+      btn.classList.toggle('active', activeM[k]);
+      updateCharts();
+    });
+  });
+
+  updateCharts();
+
+  // ── Calculator ──────────────────────────────────────────────────────────
+  let chartCalc;
+
+  function updateCalc() {
+    const model = document.getElementById('calcModel').value;
+    const p     = +document.getElementById('calcP').value;
+    const D     = +document.getElementById('paramD').value;
+    const m     = +document.getElementById('paramM').value;
+    const N=1000, eps=1.5, b=0.4, mu=50, sigma=15;
+    const C = N * Math.pow(20, eps);
+    const P = {N,D,m,eps,C,b,mu,sigma};
+
+    const d  = models(p, P)[model];
+    const dP = (() => {
+      if (model==='lin') return -m;
+      const delta=0.01; return (models(p+delta,P)[model]-models(p-delta,P)[model])/(2*delta);
+    })();
+    const el = d > 0 ? Math.abs(dP)*p/d : 0;
+    const h  = d > 0 ? Math.abs(dP)/d   : 0;
+    const R  = p * d;
+
+    document.getElementById('mDemand').textContent  = d.toFixed(1);
+    document.getElementById('mSlope').textContent   = dP.toFixed(3);
+    document.getElementById('mHazard').textContent  = h.toFixed(4);
+    document.getElementById('mRevenue').textContent = '$'+R.toFixed(0);
+
+    const elEl = document.getElementById('elVal');
+    elEl.textContent = el.toFixed(3);
+    elEl.className = 'm-val ' + (el<0.99?'inelastic':el<1.01?'unit':'elastic');
+
+    const rec = document.getElementById('recommendation');
+    if (el < 0.99) {
+      rec.textContent = `ε = ${el.toFixed(2)} < 1 — Inelastic. Raising price will INCREASE revenue. Consider pricing up.`;
+      rec.className = 'rec-raise';
+    } else if (el <= 1.01) {
+      rec.textContent = `ε = ${el.toFixed(2)} ≈ 1 — Unit Elastic. You are at or near the revenue-maximising price p*.`;
+      rec.className = 'rec-hold';
+    } else {
+      rec.textContent = `ε = ${el.toFixed(2)} > 1 — Elastic. Raising price will DECREASE revenue. Consider pricing down.`;
+      rec.className = 'rec-lower';
+    }
+
+    // update calc chart
+    const ps = Array.from({length:80}, (_,i) => (i+1)*1.5);
+    const ds = ps.map(pp => models(pp, P)[model]);
+    const rs = ps.map((pp,i) => pp*ds[i]);
+
+    if (!chartCalc) {
+      chartCalc = new Chart(document.getElementById('chartCalc').getContext('2d'), {
+        type:'line',
+        data:{ labels: ps.map(pp=>'$'+pp.toFixed(0)), datasets:[] },
+        options: { responsive:true, maintainAspectRatio:false,
+          plugins:{ legend:{ labels:{color:'#8899bb'} } },
+          scales:{
+            x:{ grid:{color:'rgba(30,58,92,.5)'}, ticks:{color:'#6a8fb0',maxTicksLimit:8} },
+            y:{ grid:{color:'rgba(30,58,92,.5)'}, ticks:{color:'#6a8fb0'} }
+          }
+        }
+      });
+    }
+
+    const colour = {lin:'#60a5fa',ce:'#cddc39',lgt:'#4ade80',prb:'#a78bfa'}[model];
+
+    chartCalc.data.datasets = [
+      { label:'d(p) demand', data:ds, borderColor:colour, backgroundColor:colour+'18', borderWidth:2, pointRadius:0, tension:0.4 },
+      { label:'R(p) revenue', data:rs, borderColor:'#f87171', backgroundColor:'#f8717118', borderWidth:2, pointRadius:0, tension:0.4, yAxisID:'y2' },
+      { label:`p = $${p}`, data: ps.map(pp => Math.abs(pp-p) < 1 ? Math.max(...ds)*0.95 : null),
+        borderColor:'#ffffff66', borderDash:[5,4], borderWidth:1.5, pointRadius:0, showLine:true }
+    ];
+
+    if (!chartCalc.options.scales.y2) {
+      chartCalc.options.scales.y2 = { position:'right', grid:{drawOnChartArea:false}, ticks:{color:'#f87171'} };
+    }
+
+    chartCalc.data.datasets[1].yAxisID = 'y2';
+    chartCalc.update('none');
+  }
+
+  ['calcP','paramD','paramM','calcModel'].forEach(id => {
+    document.getElementById(id).addEventListener(id==='calcModel'?'change':'input', () => {
+      const p = document.getElementById('calcP').value;
+      document.getElementById('vCalcP').textContent = '$'+p;
+      document.getElementById('vParamD').textContent = document.getElementById('paramD').value;
+      document.getElementById('vParamM').textContent = document.getElementById('paramM').value;
+      updateCalc();
+    });
+  });
+
+  updateCalc();
+});
+</script>
+</body>
+</html>
